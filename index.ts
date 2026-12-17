@@ -9,7 +9,7 @@ import type { Request, Response } from 'express';
 import * as clientController from './public.controllers';
 import { createInquiry, lookupInquiry } from './public.controllers';
 import { ApiError, apiLimiter, authLimiter, clientUpdateSchema, contactLimiter, contactSchema, conversationCreateSchema, corsMiddleware, errorHandler, inquiryAcceptSchema, inquiryLimiter, inquirySchema, inquiryUpdateSchema, invoiceCreateSchema, logger, manualPaymentSchema, messageSchema, milestoneCreateSchema, milestoneUpdateSchema, notFoundHandler, paymentLimiter, paymentOrderSchema, paymentVerifySchema, portfolioUpsertSchema, profileUpdateSchema, projectCreateSchema, projectUpdatePostSchema, projectUpdateSchema, quotationCreateSchema, registerSchema, requireAdmin, requireAuth, requireClient, securityHeaders, serviceUpsertSchema, slugSchema, testimonialUpsertSchema, upload, uuidSchema, validate } from './http';
-import { emailEnabled, env, paymentsEnabled, supabaseAdmin } from './config';
+import { emailEnabled, env, paymentsEnabled, supabaseAdmin, supabaseConfigured } from './config';
 import { z } from 'zod';
 import * as paymentController from './admin.controllers';
 
@@ -359,6 +359,15 @@ export function createApp() {
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
   app.get('/api/health', async (_req: Request, res: Response) => {
+    if (!supabaseConfigured) {
+      res.status(200).json({
+        status: 'running',
+        database: 'not_configured',
+        environment: env.NODE_ENV,
+        time: new Date().toISOString(),
+      });
+      return;
+    }
     const { error } = await supabaseAdmin.from('services').select('id', { head: true, count: 'exact' });
     res.status(error ? 503 : 200).json({
       status: error ? 'degraded' : 'ok',
