@@ -35,7 +35,23 @@ const envSchema = z.object({
   ENABLE_SWAGGER: boolFromString,
 });
 
-const parsed = envSchema.safeParse(process.env);
+/* Accept common alternative names and clean stray spaces/quotes pasted into Render. */
+const clean = (value: string | undefined) => value?.trim().replace(/^["']+|["']+$/g, '').trim() || undefined;
+const pick = (...names: string[]) => {
+  for (const name of names) {
+    const value = clean(process.env[name]);
+    if (value) return value;
+  }
+  return undefined;
+};
+const rawEnv: Record<string, string | undefined> = { ...process.env };
+rawEnv.SUPABASE_URL = pick('SUPABASE_URL', 'VITE_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_URL');
+rawEnv.SUPABASE_ANON_KEY = pick('SUPABASE_ANON_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'VITE_SUPABASE_ANON_KEY', 'SUPABASE_KEY');
+rawEnv.SUPABASE_SERVICE_ROLE_KEY = pick(
+  'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SERVICE_KEY', 'SUPABASE_SECRET_KEY', 'SERVICE_ROLE_KEY',
+);
+
+const parsed = envSchema.safeParse(rawEnv);
 
 if (!parsed.success) {
   const issues = parsed.error.issues
@@ -43,7 +59,11 @@ if (!parsed.success) {
     .join('\n');
   // Fail fast and loudly: a half-configured API must never start silently.
   console.error(`[config] Invalid environment configuration:\n${issues}\n`);
-  console.error('Copy .env.example to server/.env and fill in the Supabase keys.');
+  const seen = Object.keys(process.env)
+    .filter((name) => /supabase|service|role|anon|key/i.test(name))
+    .map((name) => `${name} (length ${process.env[name]?.length ?? 0})`);
+  console.error(`[config] Variables this service can see: ${seen.length ? seen.join(', ') : 'none of the Supabase ones'}`);
+  console.error('Add the missing variables in Render > this service > Environment, then redeploy.');
   process.exit(1);
 }
 
@@ -90,5 +110,4 @@ export const supabaseAdmin = createClient(
  * sign-in (password grant, password reset email).
  */
 export const supabasePublic = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, clientOptions());
-
 
