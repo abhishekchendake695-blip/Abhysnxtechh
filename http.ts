@@ -381,19 +381,30 @@ export const securityHeaders: RequestHandler = helmet({
   hsts: isProduction ? { maxAge: 15552000, includeSubDomains: true } : false,
 });
 
-export const corsMiddleware: RequestHandler = cors({
-  origin(origin, callback) {
-    // Same-origin/curl requests have no Origin header and are allowed.
-    if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
-      callback(null, true);
-      return;
+export const corsMiddleware: RequestHandler = cors((req, callback) => {
+  const origin = req.headers.origin;
+  const host = (req.headers['x-forwarded-host'] as string | undefined) ?? req.headers.host;
+  let sameOrigin = false;
+  if (origin && host) {
+    try {
+      sameOrigin = new URL(origin).host === host;
+    } catch {
+      sameOrigin = false;
     }
+  }
+  // Same-origin (website served by this service), curl and listed origins are allowed.
+  const allowed = !origin || sameOrigin || allowedOrigins.includes(origin) || allowedOrigins.includes('*');
+  if (!allowed) {
     callback(new Error(`Origin ${origin} is not allowed by CORS`));
-  },
-  credentials: true,
-  methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
-  maxAge: 600,
+    return;
+  }
+  callback(null, {
+    origin: true,
+    credentials: true,
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    maxAge: 600,
+  });
 });
 
 /* ---------- from middleware/upload.ts ---------- */
