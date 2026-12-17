@@ -51,6 +51,19 @@ rawEnv.SUPABASE_SERVICE_ROLE_KEY = pick(
   'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SERVICE_KEY', 'SUPABASE_SECRET_KEY', 'SERVICE_ROLE_KEY',
 );
 
+/* Without Supabase keys the server still starts so the website opens; database features stay off. */
+export const supabaseConfigured = Boolean(
+  rawEnv.SUPABASE_URL && rawEnv.SUPABASE_ANON_KEY && rawEnv.SUPABASE_SERVICE_ROLE_KEY,
+);
+if (!supabaseConfigured) {
+  console.warn(
+    '[config] Supabase keys are not set. The website will open, but sign-in, forms and admin need SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY.',
+  );
+  rawEnv.SUPABASE_URL ??= 'http://localhost:54321';
+  rawEnv.SUPABASE_ANON_KEY ??= 'supabase-anon-key-not-configured';
+  rawEnv.SUPABASE_SERVICE_ROLE_KEY ??= 'supabase-service-key-not-configured';
+}
+
 const parsed = envSchema.safeParse(rawEnv);
 
 if (!parsed.success) {
