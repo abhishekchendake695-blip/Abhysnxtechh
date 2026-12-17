@@ -1,0 +1,17 @@
+node_modules
+dist
+dist-ssr
+build
+*.local
+.env
+.env.*
+!.env.example
+server/dist
+server/node_modules
+.DS_Store
+*.log
+npm-debug.log*
+coverage
+.vscode/*
+!.vscode/extensions.json
+server-dist

@@ -1,0 +1,35 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "ES2022"
+    ],
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "rootDir": ".",
+    "outDir": "server-dist",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "sourceMap": true,
+    "declaration": false,
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "index.ts",
+    "config.ts",
+    "http.ts",
+    "services.ts",
+    "public.controllers.ts",
+    "admin.controllers.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "server-dist"
+  ]
+}
