@@ -13,7 +13,7 @@ const boolFromString = z
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
-  CLIENT_ORIGIN: z.string().default('http://localhost:5173'),
+  CLIENT_ORIGIN: z.string().default(process.env.RENDER_EXTERNAL_URL ?? 'http://localhost:5173'),
 
   SUPABASE_URL: z.string().url('SUPABASE_URL must be a valid URL'),
   SUPABASE_ANON_KEY: z.string().min(20, 'SUPABASE_ANON_KEY is required'),
@@ -90,4 +90,5 @@ export const supabaseAdmin = createClient(
  * sign-in (password grant, password reset email).
  */
 export const supabasePublic = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, clientOptions());
+
 
